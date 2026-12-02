@@ -319,7 +319,7 @@ async function renderConversationCheckpoint(conversationClient: StockClientExpor
     slots: {
       registerFactory: () => () => {},
       inject(name: string, register: () => () => void) {
-        if (name === 'settings.general.item') throw registrationComplete
+        if (name === 'settings.general.group.display.item' || name === 'settings.general.item') throw registrationComplete
         return register()
       },
       register(options: Record<string, unknown>, component: unknown) {

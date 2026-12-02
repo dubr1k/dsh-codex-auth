@@ -6,8 +6,8 @@ import type { ImageAttachmentRef, SaveImageAttachment } from '@deepseek-ai/dsh-a
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
-import { NativeToolExecutor } from '@deepseek-ai/dsh-tool-executor-native'
-import { ToolRuntime } from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tool-registry-native'
+import { ToolRuntime, projectToolSchema } from '@deepseek-ai/dsh-tools'
 import { SystemPrompt } from '@deepseek-ai/dsh-system-prompt'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { mountCustomCompaction } from './support/compaction-fixture.ts'
@@ -172,7 +172,7 @@ function bench(
     mountCustomCompaction(ctx)
   }
   const tools = new ToolRuntime(ctx)
-  tools.setExecutor(new NativeToolExecutor(ctx))
+  tools.setRoot(new NativeToolRegistry())
   for (const tool of createCodexImageTools(options)) tools.register(tool)
   return { attachments, ctx, fetchImpl, fs, options, refs, saved, tools }
 }
@@ -560,7 +560,7 @@ describe('list_images', () => {
   })
 
   it('advertises explicit reference discrimination and catalog controls in public schemas', () => {
-    const schemas = bench().tools.schemas()
+    const schemas = bench().tools.getAll().map(tool => projectToolSchema(tool, false))
     const generate = schemas.find(schema => schema.name === 'generate_image')
     const list = schemas.find(schema => schema.name === 'list_images')
     expect(generate?.parameters).toMatchObject({

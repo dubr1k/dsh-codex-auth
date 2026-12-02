@@ -163,8 +163,8 @@ describe('Codex Native Checkpoint codec', () => {
 
   it('pins replay to the observed DSH and pi-ai conversion pair', () => {
     expect(CODEX_NATIVE_REPLAY_COMPATIBILITY).toEqual({
-      dsh: '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2',
-      piAi: '1.6.0',
+      dsh: '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3',
+      piAi: '1.7.0',
     })
     expect(isCodexNativeReplayRuntimeCompatible()).toBe(true)
     expect(isCodexNativeReplayRuntimeCompatible({
@@ -181,7 +181,7 @@ describe('Codex Native Checkpoint codec', () => {
       dshLlm: '0.2.2-rc.5', dshPiAi: '0.2.2-rc.5', piAi: '1.5.2',
     })).toBe(true)
     expect(isCodexNativeReplayRuntimeCompatible({
-      dshLlm: '0.2.3-alpha.2', dshPiAi: '0.2.3-alpha.2', piAi: '1.6.0',
+      dshLlm: '0.2.3-alpha.3', dshPiAi: '0.2.3-alpha.3', piAi: '1.7.0',
     })).toBe(true)
     for (const piAi of ['0.84.2', '0.87.1', '1.1.1', '1.5.3']) {
       expect(isCodexNativeReplayRuntimeCompatible({

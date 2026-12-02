@@ -1,6 +1,6 @@
 # dsh-codex-auth
 
-> **DSH 兼容性：** 此版本支持完整一致的 DSH **0.2.2-rc.1 至 rc.5** 和 **0.2.3-alpha.2**，以及已验证的 pi-ai **1.3.0、1.5.2 和 1.6.0**。实验性 peer 与运行时检查仍拒绝旧版、混合及未来版本，不添加兼容性豁免。旧 Harness 请保留相应旧插件。见[升级指南](docs/dsh-0.2.2-upgrade.md)。
+> **DSH 兼容性：** 此版本支持完整一致的 DSH **0.2.2-rc.1 至 rc.5** 和 **0.2.3-alpha.2 / alpha.3**，以及已验证的 pi-ai **1.3.0、1.5.2、1.6.0 和 1.7.0**。实验性 peer 与运行时检查仍拒绝旧版、混合及未来版本，不添加兼容性豁免。旧 Harness 请保留相应旧插件。见[升级指南](docs/dsh-0.2.2-upgrade.md)。
 
 [![npm rc version](https://img.shields.io/npm/v/dsh-codex-auth/rc.svg?label=npm%20rc)](https://www.npmjs.com/package/dsh-codex-auth)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com)

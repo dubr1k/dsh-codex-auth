@@ -1,6 +1,6 @@
 # dsh-codex-auth
 
-> **DSH compatibility:** This release supports coherent DSH **0.2.2-rc.1 through rc.5** and **0.2.3-alpha.2** with verified pi-ai versions **1.3.0, 1.5.2, and 1.6.0**. Exact experimental peers reject older, mixed, and future graphs. Older Harness installations should retain a compatible older plugin release. See the [upgrade guide](docs/dsh-0.2.2-upgrade.md).
+> **DSH compatibility:** This release supports coherent DSH **0.2.2-rc.1 through rc.5** and **0.2.3-alpha.2 / alpha.3** with verified pi-ai versions **1.3.0, 1.5.2, 1.6.0, and 1.7.0**. Exact experimental peers reject older, mixed, and future graphs. Older Harness installations should retain a compatible older plugin release. See the [upgrade guide](docs/dsh-0.2.2-upgrade.md).
 
 [![npm rc version](https://img.shields.io/npm/v/dsh-codex-auth/rc.svg?label=npm%20rc)](https://www.npmjs.com/package/dsh-codex-auth)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com)

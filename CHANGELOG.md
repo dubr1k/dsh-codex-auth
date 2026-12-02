@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.4-rc.12]
+
+- Support DeepSeek Harness 0.2.3-alpha.3, its native tool registry, React 19 and pi-ai 1.7.0.
+
 ## [0.3.4-rc.11]
 
 - Open the standard image menu from Codex thumbnails and original previews. Desktop can save the original to a chosen file. Web can download it.
