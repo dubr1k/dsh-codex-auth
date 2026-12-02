@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.4-rc.13]
+
+- Offer image creation and editing on the first turn after selecting a supported Codex model.
+
 ## [0.3.4-rc.12]
 
 - Support DeepSeek Harness 0.2.3-alpha.3, its native tool registry, React 19 and pi-ai 1.7.0.

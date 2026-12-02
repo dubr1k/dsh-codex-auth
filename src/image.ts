@@ -884,8 +884,10 @@ export function apply(ctx: Context, config: Config): void {
   if (auth === undefined) throw new Error('codex-image: shared codexAuth service is unavailable')
   const current = (): CodexImageSettings => imageSettings(config)
   const registrations = new Map<Agent, () => void>()
-  const generations = new Map<Agent, number>()
   let disposed = false
+  let eligibleModels = new Set<string>()
+  let refreshRevision = 0
+  let pendingRefresh: Promise<void> = Promise.resolve()
   const options: CodexImageToolOptions = {
     auth,
     settings: () => current(),
@@ -896,12 +898,10 @@ export function apply(ctx: Context, config: Config): void {
   }
   const definitions = createCodexImageTools(options)
 
-  const refreshAgent = async (agent: Agent, route?: LlmCallConfig): Promise<void> => {
+  const refreshAgent = (agent: Agent, route?: Pick<LlmCallConfig, 'provider' | 'model'>): void => {
     if (disposed) return
-    const generation = (generations.get(agent) ?? 0) + 1
-    generations.set(agent, generation)
-    const eligible = await isAgentEligible(ctx, auth, current(), agent, route)
-    if (disposed || generations.get(agent) !== generation) return
+    const selected = route ?? agent.model?.current?.() ?? agent.session.requestHeader()?.config ?? agent.options
+    const eligible = current().enabled && selected.provider === CODEX_ROUTE && eligibleModels.has(selected.model ?? '')
     const registered = registrations.get(agent)
     if (!eligible) {
       registered?.()
@@ -914,60 +914,53 @@ export function apply(ctx: Context, config: Config): void {
   }
   const refreshAll = (): void => {
     if (disposed) return
-    for (const agent of ctx.agents.list()) void refreshAgent(agent)
+    for (const agent of ctx.agents.list()) refreshAgent(agent)
+  }
+  const refreshModels = (): void => {
+    if (disposed) return
+    const revision = ++refreshRevision
+    eligibleModels = new Set()
+    refreshAll()
+    pendingRefresh = (async () => {
+      const status = await auth.status()
+      if (disposed || revision !== refreshRevision || !status.configured || status.planType?.toLowerCase() === 'free') return
+      const models = await ctx.llm.listModels(CODEX_ROUTE)
+      if (disposed || revision !== refreshRevision) return
+      eligibleModels = new Set(models.filter(model => model.inputModalities?.includes('image')).map(model => model.id))
+      refreshAll()
+    })().catch(() => { /* An unavailable account or replaced adapter keeps image tools disabled. */ })
   }
 
   ctx.effect(() => () => {
     disposed = true
     for (const dispose of registrations.values()) dispose()
     registrations.clear()
-    generations.clear()
+    eligibleModels.clear()
   }, 'codex-image: scoped tool cleanup')
 
   ctx.inject(['settings'], settingsCtx => {
     settingsCtx.effect(() => settingsCtx.settings.configure({ auto: false }, ctx.fiber))
   })
   ctx.on('loader/volatile-update', refreshAll)
-  ctx.on('agent/created', ({ agent }) => { void refreshAgent(agent) })
+  ctx.on('agent/created', async ({ agent }) => {
+    await pendingRefresh
+    refreshAgent(agent)
+  })
   ctx.on('agent/request', async ({ agent }, next) => {
     const route = await next()
-    await refreshAgent(agent, route)
+    refreshAgent(agent, route)
     return route
   })
   ctx.on('agent/disposed', ({ agent }) => {
-    generations.delete(agent)
     registrations.get(agent)?.()
     registrations.delete(agent)
   })
-  ctx.on('llm/adapters-updated', refreshAll)
+  ctx.on('llm/adapters-updated', refreshModels)
   ctx.on('session/event', (session, event) => {
-    if (event.type !== 'request/header') return
+    if (event.type !== 'request/header' && event.type !== 'model/selection') return
     const agent = ctx.agents.get(session.id)
-    if (agent !== undefined) void refreshAgent(agent)
+    if (agent !== undefined) refreshAgent(agent, event.type === 'model/selection' ? event.data : undefined)
   })
-  ctx.effect(() => auth.watchStatus(refreshAll), 'codex-image: auth eligibility')
-  void auth.status().finally(refreshAll)
-  refreshAll()
-}
-
-async function isAgentEligible(
-  ctx: Context,
-  auth: CodexAuthService,
-  settings: CodexImageSettings,
-  agent: Agent,
-  route?: LlmCallConfig,
-): Promise<boolean> {
-  if (!settings.enabled) return false
-  const request = route ?? agent.session.requestHeader()?.config
-  const provider = request?.provider ?? agent.options.provider
-  const model = request?.model ?? agent.options.model
-  if (provider !== CODEX_ROUTE || typeof model !== 'string' || model.length === 0) return false
-  const status = await auth.status()
-  if (!status.configured || status.planType?.toLowerCase() === 'free') return false
-  try {
-    const info = await ctx.llm.resolveModelInfo(provider, model)
-    return info.inputModalities?.includes('image') === true
-  } catch {
-    return false
-  }
+  ctx.effect(() => auth.watchStatus(refreshModels), 'codex-image: auth eligibility')
+  refreshModels()
 }

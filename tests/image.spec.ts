@@ -43,36 +43,53 @@ describe('Image row lifecycle', () => {
     onTestFinished(() => ctx.fiber.dispose())
     const status = Promise.withResolvers<Awaited<ReturnType<CodexAuthService['status']>>>()
     const statusView = { available: false, configured: false, credentialRef: 'synthetic', authFileExists: false }
-    const statusFinally = vi.spyOn(status.promise, 'finally')
     const unwatch = vi.fn()
     let statusChanged = () => {}
     const auth = {
       status: vi.fn(() => status.promise),
       watchStatus: vi.fn((listener: () => void) => { statusChanged = listener; return unwatch }),
     }
-    const agents = { list: vi.fn((): Agent[] => []) }
+    const agents = { list: vi.fn((): Agent[] => []), get: vi.fn<(id: string) => Agent | undefined>() }
     ctx.provide('codexAuth', auth as unknown as CodexAuthService)
     ctx.provide('agents', agents as unknown as Context['agents'])
     ctx.provide('tools', {} as Context['tools'])
-    ctx.provide('llm', {} as Context['llm'])
+    ctx.provide('llm', { listModels: async () => [{ id: 'vision', inputModalities: ['image'] }] } as unknown as Context['llm'])
     ctx.provide('attachments', {} as Context['attachments'])
     ctx.provide('fs', {} as Context['fs'])
     const fiber = ctx.plugin(ImagePlugin)
-    return { fiber, status, statusView, statusFinally, agents, unwatch, notify: () => statusChanged() }
+    return { ctx, fiber, status, statusView, agents, unwatch, notify: () => statusChanged() }
   }
+
+  it('advertises image tools immediately when the first model is selected and removes them on a route switch', async () => {
+    const b = fixture()
+    await b.fiber
+    b.status.resolve({ ...b.statusView, configured: true })
+    const agent = fakeAgent([], { provider: 'unrelated', model: 'text' })
+    const unregister = vi.fn()
+    const register = vi.fn(() => unregister)
+    agent.ctx.provide('tools', { register } as unknown as Context['tools'])
+    b.agents.get.mockReturnValue(agent)
+    await b.ctx.serial('agent/created', { agent, source: 'startup' })
+    expect(register).not.toHaveBeenCalled()
+    const select = (provider: string) => b.ctx.emit('session/event', agent.session, {
+      type: 'model/selection', seq: 1 as import('@deepseek-ai/dsh-session').SessionSeq, time: 0, data: { provider, model: 'vision' },
+    })
+    select('openai-codex')
+    expect(register).toHaveBeenCalledTimes(2)
+    select('unrelated')
+    expect(unregister).toHaveBeenCalledTimes(2)
+  })
 
   it('does not access injected services when initial status settles after row disposal', async () => {
     const b = fixture()
     await b.fiber
     expect(b.agents.list).toHaveBeenCalledTimes(1)
-    expect(b.statusFinally).toHaveBeenCalledTimes(1)
-    const completed = expect(b.statusFinally.mock.results[0]?.value).resolves.toEqual(b.statusView)
     await b.fiber.dispose()
     expect(b.unwatch).toHaveBeenCalledTimes(1)
     // The real plugin fiber has lost its injected service store, not just a fake flag.
     expect(() => b.fiber.ctx.agents).toThrow('inactive context')
     b.status.resolve(b.statusView)
-    await completed
+    await b.status.promise
     expect(() => b.notify()).not.toThrow()
     expect(b.agents.list).toHaveBeenCalledTimes(1)
   })
@@ -80,16 +97,15 @@ describe('Image row lifecycle', () => {
   it('refreshes active rows on initial status and watcher notifications, then stops on disposal', async () => {
     const b = fixture()
     await b.fiber
-    const completed = expect(b.statusFinally.mock.results[0]?.value).resolves.toEqual(b.statusView)
     b.status.resolve(b.statusView)
-    await completed
-    expect(b.agents.list).toHaveBeenCalledTimes(2)
+    await b.status.promise
+    expect(b.agents.list).toHaveBeenCalledTimes(1)
     b.notify()
-    expect(b.agents.list).toHaveBeenCalledTimes(3)
+    expect(b.agents.list).toHaveBeenCalledTimes(2)
     await b.fiber.dispose()
     b.notify()
     expect(b.unwatch).toHaveBeenCalledTimes(1)
-    expect(b.agents.list).toHaveBeenCalledTimes(3)
+    expect(b.agents.list).toHaveBeenCalledTimes(2)
   })
 })
 
