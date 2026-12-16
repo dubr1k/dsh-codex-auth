@@ -7,7 +7,7 @@
 
 English | [中文](README.zh.md)
 
-Release candidate: **v0.3.4-rc.15**.
+Release candidate: **v0.3.4-rc.16**.
 
 Open the composer model menu → **Codex context** or use **GPT Auth** settings. Select a model name in the menu to switch models. The size buttons save a separate local compaction budget for each model in the current profile. Reset choices restores the profile defaults.
 

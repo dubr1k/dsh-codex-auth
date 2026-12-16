@@ -2,7 +2,7 @@
   color: inherit;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--dsw-radius-md);
   font: inherit;
   cursor: pointer;
 }
@@ -16,7 +16,7 @@
   min-height: 34px;
 }
 .entry span, .list .reset { color: var(--dsw-alias-label-secondary); }
-.entry:hover, .entry:focus-visible, .row:hover, .row[data-current=true], .list .reset:hover {
+.entry:hover, .entry:focus-visible, .row:hover, .list .reset:hover {
   background: var(--dsw-alias-interactive-bg-hover);
 }
 .list {
@@ -32,23 +32,47 @@
   align-items: center;
   justify-content: space-between;
   padding: 5px;
-  border-radius: 9px;
+  border-radius: var(--dsw-radius-lg);
   gap: 4px;
 }
-.list .name { padding: 0; min-height: 26px; text-align: left; }
-.name[aria-current=true] { font-weight: 600; }
-.name[aria-current=true]::after { content: ' ✓'; color: #e42c41; }
-.sizes { display: flex; gap: 4px; font-variant-numeric: tabular-nums; }
-.sizes button {
-  padding: 5px 8px;
-  border: 1px solid var(--dsw-alias-border-l1);
+.list .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 26px;
+  padding: 0;
+  text-align: left;
 }
-.sizes button:hover { border-color: currentColor; }
-.sizes button[aria-pressed=true] { background: #cf1832; border-color: transparent; color: white; }
+.name[aria-current=true] { font-weight: 500; }
+.name svg { width: 14px; height: 14px; }
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 2px;
+  border-radius: calc(var(--dsw-radius-md) + 2px);
+  background: var(--dsw-alias-bg-module-platform);
+  font-variant-numeric: tabular-nums;
+}
+.sizes button {
+  height: 30px;
+  padding: 0 8px;
+  color: var(--dsw-alias-label-secondary);
+  border: 1px solid transparent;
+}
+.sizes button:hover:not(:disabled) { color: var(--dsw-alias-label-primary); }
+.sizes button[aria-pressed=true] {
+  background: var(--dsw-alias-bg-layer-3);
+  border-color: var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+.entry:focus-visible, .list button:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
 .list button:disabled { opacity: .6; cursor: default; }
 .list .reset { padding: 6px; }
 @container (max-width: 290px) {
   .row { font-size: 11px; padding: 3px; gap: 2px; }
-  .sizes { gap: 2px; }
-  .sizes button { padding: 5px 3px; }
+  .sizes button { height: 24px; padding: 0 3px; }
 }

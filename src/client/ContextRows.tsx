@@ -1,5 +1,6 @@
 /** Per-profile Codex budgets in the composer model menu and account settings. */
 import { useState, useSyncExternalStore } from 'react'
+import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ModelDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type { PropsRuntime, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { CodexCapabilitySettingsProps } from './CodexCapabilitySettings.tsx'
@@ -73,7 +74,7 @@ export function ContextRows({ scope, t, active, locked, visible, select }: Pick<
       return <div className={css.row} key={id} role="group" aria-label={label} data-current={current}>
         {select ? <button type="button" className={css.name} aria-current={current} disabled={busy}
           autoFocus={id === focusId}
-          onClick={() => void select(id)}>{label}</button> : <span>{label}</span>}
+          onClick={() => void select(id)}>{label}{current && <IconCheckOutlineRegular aria-hidden="true" />}</button> : <span>{label}</span>}
         <div className={css.sizes}>
           {contextOptions(id).map(size => <button type="button" key={size} aria-pressed={window === size}
             disabled={!writable || busy} onClick={() => void save({ ...choices, [id]: size })}>{size / 1000}K</button>)}

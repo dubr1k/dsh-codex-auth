@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.4-rc.16]
+
+- Match the context picker to the Harness segmented controls and model checkmark in both themes.
+
 ## [0.3.4-rc.15]
 
 - Choose profile-specific context budgets for each Codex model from the model menu or GPT Auth settings.
