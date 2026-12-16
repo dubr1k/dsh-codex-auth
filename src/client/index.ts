@@ -93,7 +93,13 @@ export function apply(ctx: ClientContext): void {
     }, ContextPane))
     const subscribePolicy = (listener: () => void) => {
       const reset = subscribe(listener)
-      const settings = llmScope.subscribe(listener)
+      let fast = llmScope.getSnapshot().value?.fastModeEnabled
+      const settings = llmScope.subscribe(() => {
+        const next = llmScope.getSnapshot().value?.fastModeEnabled
+        if (next === fast) return
+        fast = next
+        listener()
+      })
       return () => { reset(); settings() }
     }
     ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
