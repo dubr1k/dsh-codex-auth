@@ -183,7 +183,7 @@ function bench(
     ...overrides,
   }
   const ctx = new Context()
-  new SystemPrompt(ctx, {})
+  new SystemPrompt(ctx, SystemPrompt.Config({}))
   if (compactionActive) {
     mountCustomCompaction(ctx)
   }

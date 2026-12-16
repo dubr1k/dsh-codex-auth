@@ -8,17 +8,17 @@ import { pathToFileURL } from 'node:url'
 import semver from 'semver'
 import { DSH_MIN_SUPPORTED_VERSION, DSH_SOURCE_VERSION, DSH_VERIFY_VERSION, DSH_EXPERIMENTAL_PEER_RANGE, resolvedDshPackages } from './dsh-compatibility.mjs'
 
-const CODEX_COMPACTION_DSH_RANGE = DSH_EXPERIMENTAL_PEER_RANGE
+const CODEX_COMPACTION_DSH_RANGE = '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3 || 0.3.0-rc.3'
 const EXPERIMENTAL_DSH_PEERS = [
   '@deepseek-ai/dsh-compaction',
   '@deepseek-ai/dsh-compaction-basic',
   '@deepseek-ai/dsh-token-meter',
 ]
-const PI_AI_VERSION = '1.7.0'
+const PI_AI_VERSION = '1.10.0'
 const DESKTOP_PI_AI_VERSION = '1.3.0'
 const EXACT_SUPPORT_PACKAGES = {
-  '@deepseek-ai/cordis': '4.2.0-alpha.2',
-  '@deepseek-ai/schemastery': '3.20.0-alpha.2',
+  '@deepseek-ai/cordis': '4.2.1',
+  '@deepseek-ai/schemastery': '3.20.1',
 }
 const RETIRED_DSH_PACKAGES = [
   '@deepseek-ai/dsh-client-runtime',

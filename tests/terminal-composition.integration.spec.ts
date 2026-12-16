@@ -1,6 +1,8 @@
+import * as sessionFixture from './support/sessions.ts'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it } from 'vitest'
 import { apply as applyCodex, type Config } from '../src/index.ts'
@@ -40,7 +42,7 @@ async function mountTerminal(): Promise<{ ctx: Context; agent: Agent }> {
   await ctx.plugin(CommandRuntime)
   applyCodex(ctx, codexConfig())
   await new Promise<void>(resolve => setImmediate(resolve))
-  const session = ctx.sessions.create(SessionId('codex-auth-terminal'))
+  const session = sessionFixture.publish(ctx.sessions, SessionId('codex-auth-terminal'))
   const agent = { id: session.id, session } as unknown as Agent
   return { ctx, agent }
 }

@@ -1,3 +1,5 @@
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as sessionFixture from './support/sessions.ts'
 import { pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -27,7 +29,8 @@ import type {
   RequestMessage,
   StreamChunk,
 } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, type SessionEvent, type SessionSeq } from '@deepseek-ai/dsh-session'
+import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
+import { SessionId, type SessionEvent, type SessionSeq } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import {
@@ -87,7 +90,7 @@ class PortableSummaryAdapter extends LlmAdapter {
 
 /** Closed conversation with a provider-routed, compactable prefix. */
 function closedConversation(): Session {
-  const session = Session.create(SessionId('portable-checkpoint'))
+  const session = sessionFixture.create(SessionId('portable-checkpoint'))
   for (let turn = 1; turn <= 2; turn += 1) {
     session.append('turn/start', { turn })
     session.append('user/message', createUserMessage({
@@ -197,6 +200,7 @@ function createCompactionHost(): Context {
   const ctx = new Context()
   void new LlmRuntime(ctx)
   void new SessionStore(ctx)
+  void new MemorySessionDataService(ctx)
   void new SessionProjectionRegistry(ctx)
   void new TokenMeter(ctx)
   return ctx
@@ -657,8 +661,8 @@ describe('Codex Portable Checkpoint Adapter', () => {
 
   it('fails loud when any experimental DSH or pi-ai runtime package leaves the pinned pair', () => {
     expect(CODEX_COMPACTION_COMPATIBILITY).toEqual({
-      dsh: '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3',
-      piAi: '1.7.0',
+      dsh: '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3 || 0.3.0-rc.3',
+      piAi: '1.10.0',
     })
     const pinnedDsh = {
       '@deepseek-ai/dsh-agent': '0.2.2-rc.1',

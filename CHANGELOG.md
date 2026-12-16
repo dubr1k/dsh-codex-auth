@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.4-rc.14]
+
+- Support DSH 0.3.0-rc.3, its separate session store and Pi 1.10.0.
+
 ## [0.3.4-rc.13]
 
 - Offer image creation and editing on the first turn after selecting a supported Codex model.

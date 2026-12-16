@@ -1,3 +1,5 @@
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as sessionFixture from './support/sessions.ts'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { zstdDecompressSync } from 'node:zlib'
@@ -23,11 +25,8 @@ import LlmRuntime, {
   markAgentLoopRequest,
 } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, Message, ToolSchema } from '@deepseek-ai/dsh-llm'
-import SessionStore, {
-  Session,
-  SessionId,
-  type SessionEvent,
-} from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { type Session, SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
@@ -280,6 +279,7 @@ function mountDualCheckpointHost(options: DualHostOptions = {}): {
   context = ctx
   void new LlmRuntime(ctx)
   void new SessionStore(ctx)
+  void new MemorySessionDataService(ctx)
   void new SessionProjectionRegistry(ctx)
   void new TokenMeter(ctx)
 
@@ -292,7 +292,7 @@ function mountDualCheckpointHost(options: DualHostOptions = {}): {
     const finalInput = wireInput.at(-1)
     const native = (finalInput as { type?: unknown } | undefined)?.type === 'compaction_trigger'
     const portable = !native && JSON.stringify(finalInput)
-      .includes('You are now acting as a compaction engine')
+      .includes('You are performing a CONTEXT CHECKPOINT COMPACTION')
     const kind = native ? 'native' : portable ? 'portable' : 'ordinary'
     requests.push({
       kind,
@@ -359,7 +359,7 @@ function closedConversation(
   system?: string,
   tools?: ToolSchema[],
 ): Session {
-  const session = Session.create(SessionId(id))
+  const session = sessionFixture.create(SessionId(id))
   if (system !== undefined) session.append('system/message', {
     turn: 1, step: 1, message: createSystemMessage(system),
   }, { surfaceOp: 'append' })
@@ -400,7 +400,7 @@ function closedConversation(
 }
 
 function retentionConversation(): Session {
-  const session = Session.create(SessionId('dual-retention'))
+  const session = sessionFixture.create(SessionId('dual-retention'))
   const exchanges = [
     { user: 'old retained candidate', assistant: 'a'.repeat(500_000) },
     {
@@ -489,10 +489,10 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
     const persisted = JSON.parse(JSON.stringify({
       events: session.snapshotEvents(), header: session.header, inheritedEventCount: session.inheritedEventCount,
     })) as { events: SessionEvent[]; header: typeof session.header; inheritedEventCount: typeof session.inheritedEventCount }
-    const restored = Session.fromRestore(session.id, persisted.events, persisted.header, persisted.inheritedEventCount, 'detached')
+    const restored = sessionFixture.restore(session.id, persisted.events, persisted.header, persisted.inheritedEventCount, 'detached')
     ctx.sessions.enter(restored)
     ctx.sessions.announce(restored)
-    const fork = ctx.sessions.fork(restored, undefined, SessionId('v3-dual-fork'))
+    const fork = await sessionFixture.fork(ctx.sessions, restored, SessionId('v3-dual-fork'))
     for (const current of [session, restored, fork]) {
       expect(current.deriveMessages()[0]?.role).toBe('system')
       expect(messageText(current.deriveMessages()[0]!)).toBe(marker)
@@ -646,7 +646,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
       'tool_choice',
     ])
     expect((nativeRequest.body.input as unknown[]).at(-1)).toEqual({ type: 'compaction_trigger' })
-    expect(JSON.stringify(nativeRequest.body)).not.toContain('You are now acting as a compaction engine')
+    expect(JSON.stringify(nativeRequest.body)).not.toContain('You are performing a CONTEXT CHECKPOINT COMPACTION')
     expect(nativeRequest.body).not.toHaveProperty('max_output_tokens')
     expect(nativeRequest.body).not.toHaveProperty('previous_response_id')
     expect(nativeRequest.body).not.toHaveProperty('context_management')
@@ -792,7 +792,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
       ]))
 
     const manual = closedConversation('dual-packaged-preset-manual')
-    const pressure = Session.create(SessionId('dual-packaged-preset-pressure'))
+    const pressure = sessionFixture.create(SessionId('dual-packaged-preset-pressure'))
     for (let turn = 1; turn <= 12; turn += 1) {
       pressure.append('turn/start', { turn })
       pressure.append('user/message', createUserMessage({
@@ -978,7 +978,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
     await first.ctx.fiber.dispose()
     context = undefined
     const resumedHost = mountDualCheckpointHost()
-    const resumed = Session.fromRestore(
+    const resumed = sessionFixture.restore(
       source.id,
       persisted.events,
       persisted.header,
@@ -987,10 +987,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
     )
     const detach = resumedHost.ctx.sessions.enter(resumed)
     resumedHost.ctx.sessions.announce(resumed)
-    const fork = resumedHost.ctx.sessions.fork(
-      resumed,
-      undefined,
-      SessionId('dual-persisted-fork'),
+    const fork = await sessionFixture.fork(resumedHost.ctx.sessions, resumed, SessionId('dual-persisted-fork'),
     )
     expect(fork.inheritedEventCount).toBeGreaterThan(0)
     const persistedFork = JSON.parse(JSON.stringify({
@@ -1002,7 +999,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
       header: typeof fork.header
       inheritedEventCount: typeof fork.inheritedEventCount
     }
-    const restoredFork = Session.fromRestore(
+    const restoredFork = sessionFixture.restore(
       fork.id,
       persistedFork.events,
       persistedFork.header,
@@ -1067,7 +1064,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
       nativeReply: () => compactionResponse('opaque-after-restart'),
     })
     vi.spyOn(resumedHost.ctx.sessions, 'flush').mockResolvedValue(true)
-    const resumed = Session.fromRestore(
+    const resumed = sessionFixture.restore(
       source.id,
       persisted.events,
       persisted.header,
@@ -1076,10 +1073,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
     )
     const detach = resumedHost.ctx.sessions.enter(resumed)
     resumedHost.ctx.sessions.announce(resumed)
-    const fork = resumedHost.ctx.sessions.fork(
-      resumed,
-      undefined,
-      SessionId('dual-repeated-after-restart-fork'),
+    const fork = await sessionFixture.fork(resumedHost.ctx.sessions, resumed, SessionId('dual-repeated-after-restart-fork'),
     )
     fork.append('turn/start', { turn: 3 })
     fork.append('user/message', createUserMessage({
@@ -1145,7 +1139,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
       accountId: 'acct_after_stock_rollback',
       compactionBackend: 'basic',
     })
-    const restored = Session.fromRestore(
+    const restored = sessionFixture.restore(
       source.id,
       persisted.events,
       persisted.header,
@@ -2757,7 +2751,7 @@ describe('Codex Dual Checkpoint manual tracer bullet', () => {
         const body = structuredClone(payload) as Record<string, unknown>
         const input = body.input as Record<string, unknown>[]
         const newestUser = input.filter(item => item.role === 'user')
-          .findLast(item => !JSON.stringify(item).includes('acting as a compaction engine'))!
+          .findLast(item => !JSON.stringify(item).includes('performing a CONTEXT CHECKPOINT COMPACTION'))!
         newestUser.future_user_field = { preserved: true }
         const part = (newestUser.content as Record<string, unknown>[])[0]!
         part.future_part_field = ['preserved']

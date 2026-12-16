@@ -1,5 +1,6 @@
 /** Best-effort, fork/resume-preserved plugin preference outside model history. */
-import { appendPluginRecord, pluginRecordOf, type Session } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
+import type { Session } from '@deepseek-ai/dsh-session'
 import type { CodexFastModeView } from './rpc-contract.ts'
 
 const RECORD = 'plugin:dsh-codex-auth/fast-mode'

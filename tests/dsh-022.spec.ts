@@ -16,9 +16,9 @@ it('reproduces the released 0.3.4-rc.2 refusal after a Harness 0.2.2 update', ()
   ])
 })
 
-it('admits the bundle on DSH 0.2.2-rc.1 without a compatibility exemption', () => {
+it('requires the separate session store introduced after 0.2.2', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.1')).toBeUndefined()
+  expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.1')?.exempted).toBe(false)
   for (const version of ['0.2.1-rc.1', '0.2.1-rc.2', '0.2.2-rc.1.1', '0.2.2-rc.6', '0.2.2']) {
     expect(evaluatePluginCompatibility(manifest, {}, version)?.exempted).toBe(false)
   }
@@ -57,17 +57,17 @@ it('mounts experimental compaction only on a coherent 0.2.2 and pi-ai 1.3.0 grap
   }
 })
 
-it('admits the verified DSH 0.2.2-rc.2 graph without a compatibility exemption', () => {
+it('recognizes the rc.2 converter but rejects the old plugin host', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.2')).toBeUndefined()
+  expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.2')?.exempted).toBe(false)
   expect(isCodexNativeReplayRuntimeCompatible({
     dshLlm: '0.2.2-rc.2', dshPiAi: '0.2.2-rc.2', piAi: '1.3.0',
   })).toBe(true)
 })
 
-it('admits coherent DSH rc.3 and rejects a mixed rc.2 graph', () => {
+it('recognizes the previous rc.3 converter and rejects a mixed rc.2 graph', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.3')).toBeUndefined()
+  expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.3')?.exempted).toBe(false)
   expect(isCodexNativeReplayRuntimeCompatible({
     dshLlm: '0.2.2-rc.3', dshPiAi: '0.2.2-rc.3', piAi: '1.3.0',
   })).toBe(true)

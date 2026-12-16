@@ -337,7 +337,7 @@ class CodexNativeCompactionCoordinator {
     }
   }
 
-  /** Capture Basic's appended instruction and align its omitted explicit reasoning control. */
+  /** Capture Basic's appended instruction and restore the session effort when Basic defaults to off. */
   preparePortableCall(options: GenerateOptions): GenerateOptions {
     const operation = this.storage.getStore()
     if (operation === undefined) return options
@@ -355,7 +355,7 @@ class CodexNativeCompactionCoordinator {
       || finalBlock.text.length === 0) return options
     phase.instructionText = finalBlock.text
     if (phase.reasoningEffort === undefined
-      || options.reasoningEffort !== undefined
+      || (options.reasoningEffort !== undefined && options.reasoningEffort !== 'off')
       || operation.target?.provider !== options.provider
       || operation.target.model !== options.model) return options
     return { ...options, reasoningEffort: phase.reasoningEffort }

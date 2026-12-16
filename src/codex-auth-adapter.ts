@@ -414,8 +414,8 @@ export class CodexAuthAdapter extends PiAiAdapter {
       stream: (options: GenerateOptions) => validateCodexStream(options, () => codexTurnStateContinuity.withAdapterGeneration(
         generation,
         () => {
-          const preparedOptions = codexNativeCompactionCoordinator.preparePortableCall(withCodexModelDefaults(options))
-          return this.nativeReplay.stream(preparedOptions, prepared.stream, replayGeneration)
+          const preparedOptions = withCodexModelDefaults(codexNativeCompactionCoordinator.preparePortableCall(options))
+      return this.nativeReplay.stream(preparedOptions, prepared.stream, replayGeneration)
         },
       )),
     })
@@ -424,7 +424,7 @@ export class CodexAuthAdapter extends PiAiAdapter {
   override stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     const generation = this.adapterGeneration
     return validateCodexStream(options, () => codexTurnStateContinuity.withAdapterGeneration(generation, () => {
-      const preparedOptions = codexNativeCompactionCoordinator.preparePortableCall(withCodexModelDefaults(options))
+      const preparedOptions = withCodexModelDefaults(codexNativeCompactionCoordinator.preparePortableCall(options))
       return this.nativeReplay.stream(preparedOptions, detached => super.stream(detached))
     }))
   }

@@ -1,3 +1,4 @@
+import * as sessionFixture from './support/sessions.ts'
 import { readFileSync } from 'node:fs'
 import { zstdDecompressSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +14,7 @@ import { compactCheckpointSource, CompactionId } from '@deepseek-ai/dsh-compacti
 import LlmRuntime, { createDeveloperMessage, createSystemMessage, createUserMessage, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId, SessionLogOffset, type SessionEvent } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { DeepSeekAdapter, resolveAdapterOptions } from '@deepseek-ai/dsh-llm-deepseek'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import type { ResolvedPiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai'
@@ -163,8 +164,8 @@ describe('Codex Native Checkpoint codec', () => {
 
   it('pins replay to the observed DSH and pi-ai conversion pair', () => {
     expect(CODEX_NATIVE_REPLAY_COMPATIBILITY).toEqual({
-      dsh: '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3',
-      piAi: '1.7.0',
+      dsh: '0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3 || 0.3.0-rc.3',
+      piAi: '1.10.0',
     })
     expect(isCodexNativeReplayRuntimeCompatible()).toBe(true)
     expect(isCodexNativeReplayRuntimeCompatible({
@@ -672,10 +673,10 @@ describe('Codex Native Checkpoint replay', () => {
     const durable = readFileSync(new URL('./fixtures/dsh-0.2.0-rc.2-session.json', import.meta.url), 'utf8')
     const fixture = JSON.parse(durable) as {
       producer: { dsh: string; plugin: string; piAi: string }; id: string;
-      events: SessionEvent[]; header: Parameters<typeof Session.fromRestore>[2]; inheritedEventCount: number
+      events: SessionEvent[]; header: Parameters<typeof sessionFixture.restore>[2]; inheritedEventCount: number
     }
     expect(fixture.producer).toMatchObject({ dsh: '0.2.0-rc.2', plugin: '0.3.3-rc.4', piAi: '0.87.1' })
-    const restored = Session.fromRestore(SessionId(fixture.id), fixture.events, fixture.header,
+    const restored = sessionFixture.restore(SessionId(fixture.id), fixture.events, fixture.header,
       SessionLogOffset(fixture.inheritedEventCount), 'detached')
     const before = JSON.stringify(restored.snapshotEvents())
     const native = restored.deriveMessages().flatMap(message => message.content)

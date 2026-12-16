@@ -1,9 +1,11 @@
+import * as sessionFixture from './support/sessions.ts'
 /** Session Fast uses the existing live writer without claiming a routed child Agent. */
 import { Context } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import type { CredentialProvider, CredentialRecord } from '@deepseek-ai/dsh-credentials'
 import WebServer from '@deepseek-ai/dsh-host-webserver'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { expect, it, vi } from 'vitest'
 import { apply, type Config } from '../src/index.ts'
 import { sessionFastMode } from '../src/codex-session-fast-mode.ts'
@@ -19,8 +21,8 @@ it('reads and persists Fast on a live routed child without resolving or replacin
     await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 })
     await ctx.plugin(Connection)
     await ctx.plugin(SessionStore)
-    const parent = ctx.sessions.create(SessionId('fast-parent'))
-    const child = ctx.sessions.create(SessionId('fast-owned-child'), [], {
+    const parent = sessionFixture.publish(ctx.sessions, SessionId('fast-parent'))
+    const child = sessionFixture.publish(ctx.sessions, SessionId('fast-owned-child'), [], {
       meta: { parentSession: parent.id, origin: 'subagent', delegationDepth: 1 },
     })
     // Generic SessionController routing deliberately rejects subagent-owned identities.

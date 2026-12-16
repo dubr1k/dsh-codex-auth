@@ -115,7 +115,7 @@ export const name = 'codex-compaction'
 /** Preserve Basic's dependency Interface at the custom Loader Seam. */
 export const inject = BasicCompactionEngine.inject
 /** Preserve Basic's validated configuration Interface. */
-export const Config = BasicCompactionEngine.Config
+export const Config: typeof BasicCompactionEngine.Config = BasicCompactionEngine.Config
 export type Config = BasicCompactionConfig
 
 type ManualCommandId = Parameters<BasicCompactionEngine['compactNow']>[2]

@@ -1,3 +1,5 @@
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as sessionFixture from '../support/sessions.ts'
 import { zstdDecompressSync } from 'node:zlib'
 import { Context } from '@deepseek-ai/cordis'
 import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
@@ -7,11 +9,8 @@ import LlmRuntime, {
   createUserMessage,
   markAgentLoopRequest,
 } from '@deepseek-ai/dsh-llm'
-import SessionStore, {
-  Session,
-  SessionId,
-  type SessionEvent,
-} from '@deepseek-ai/dsh-session'
+import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
+import { SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
@@ -102,6 +101,7 @@ function mountLiveHost(automatic = false): LiveHost {
   const ctx = new Context()
   void new LlmRuntime(ctx)
   void new SessionStore(ctx)
+  void new MemorySessionDataService(ctx)
   void new SessionProjectionRegistry(ctx)
   void new TokenMeter(ctx)
   const probe = new RedactedTransportProbe(LIVE_FETCH)
@@ -147,7 +147,7 @@ function mountLiveHost(automatic = false): LiveHost {
 }
 
 function liveHistory(id: string): Session {
-  const session = Session.create(SessionId(id))
+  const session = sessionFixture.create(SessionId(id))
   appendLargeTurn(session, 1, 'first')
   appendLargeTurn(session, 2, 'second')
   return session
@@ -329,7 +329,7 @@ describe('credential-gated Codex Native compaction live boundary', () => {
 
     const resumedHost = mountLiveHost()
     hosts.push(resumedHost)
-    const resumed = Session.fromRestore(
+    const resumed = sessionFixture.restore(
       session.id,
       persisted.events,
       persisted.header,

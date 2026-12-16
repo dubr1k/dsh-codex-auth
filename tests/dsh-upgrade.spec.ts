@@ -1,3 +1,4 @@
+import * as sessionFixture from './support/sessions.ts'
 /** Offline profile admission and durable V4 continuation on the verified DSH 0.2.2-rc.1 graph. */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,7 +11,8 @@ import {
   readProfileCompatibility, type ProfileContext,
 } from '@deepseek-ai/dsh-app-boot'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, SessionLogOffset, type SessionEvent } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId, SessionLogOffset, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { readAuthFile } from '../src/codex-auth.ts'
 import { decodeCodexNativeCheckpoint } from '../src/native-checkpoint.ts'
@@ -66,7 +68,7 @@ it('disables released 0.3.3-rc.4 on the verified runtime despite an old exact-ve
   expect(previous).toMatchObject({ name: 'dsh-codex-auth', version: '0.3.3-rc.4' })
   expect(evaluatePluginCompatibility(previous, {}, '0.2.0-rc.2')).toBeUndefined()
   const issue = evaluatePluginCompatibility(previous, {}, targetRuntime)
-  expect(Object.keys(issue?.requirements ?? {}).sort()).toEqual([...exactPeers].sort())
+  expect(Object.keys(issue?.requirements ?? {}).sort()).toEqual(Object.keys(previous.peerDependencies).filter(name => name.startsWith('@deepseek-ai/dsh-')).sort())
   expect(issue).toMatchObject({
     name: previous.name, version: previous.version, runtimeVersion: targetRuntime, exempted: false,
   })
@@ -84,7 +86,7 @@ it('disables released 0.3.3-rc.4 on the verified runtime despite an old exact-ve
 
 it('admits all adapted bundle rows without a grant or rewriting synthetic settings and login state', async () => {
   const fixture = profileFixture()
-  expect(['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.3-alpha.2', '0.2.3-alpha.3']).toContain(targetRuntime)
+  expect(targetRuntime).toBe('0.3.0-rc.3')
   writeFileSync(join(fixture.packageDir, 'package.json'), JSON.stringify(manifest))
   const files = {
     'settings.yaml': 'codex-llm:\n  longContextEnabled: true\n',
@@ -114,7 +116,7 @@ it.each([
   const durable = readFileSync(fixtureUrl, 'utf8')
   const fixture = JSON.parse(durable) as {
     producer: { dsh: string; synthetic: boolean }; id: string; events: SessionEvent[];
-    header: Parameters<typeof Session.fromRestore>[2]; inheritedEventCount: number
+    header: Parameters<typeof sessionFixture.restore>[2]; inheritedEventCount: number
   }
   expect(fixture.producer).toMatchObject({ dsh: version, synthetic: true })
   const originalEvents = JSON.stringify(fixture.events)
@@ -125,7 +127,7 @@ it.each([
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(SessionStore)
-  const restored = Session.fromRestore(SessionId(fixture.id), fixture.events, fixture.header,
+  const restored = sessionFixture.restore(SessionId(fixture.id), fixture.events, fixture.header,
     SessionLogOffset(fixture.inheritedEventCount), 'detached')
   expect(restored.header.version).toBe(4)
   expect(restored.snapshotEvents().slice(0, fixture.events.length)).toEqual(fixture.events)
@@ -140,7 +142,7 @@ it.each([
   if (native?.type !== 'codex-native-checkpoint') throw new Error('Restored session has no native checkpoint')
   expect(native.state).toBe(originalNative.state)
   expect(decodeCodexNativeCheckpoint(native).ok).toBe(true)
-  const fork = ctx.sessions.fork(restored, undefined, SessionId(`synthetic-021rc1-fork-${version}`))
+  const fork = await sessionFixture.fork(ctx.sessions, restored, SessionId(`synthetic-021rc1-fork-${version}`))
   fork.append('turn/start', { turn: 2 })
   fork.append('user/message', createUserMessage({
     content: [{ type: 'text', text: `Continue on ${targetRuntime}` }], source: { kind: 'user' },
@@ -154,7 +156,7 @@ it.each([
   })) as {
     events: SessionEvent[]; header: typeof fork.header; inheritedEventCount: typeof fork.inheritedEventCount
   }
-  const restoredFork = Session.fromRestore(fork.id, persistedFork.events, persistedFork.header,
+  const restoredFork = sessionFixture.restore(fork.id, persistedFork.events, persistedFork.header,
     persistedFork.inheritedEventCount, 'detached')
   const restoredForkNative = restoredFork.deriveMessages().flatMap(message => message.content)
     .find(block => block.type === 'codex-native-checkpoint')
@@ -173,7 +175,7 @@ it('reproduces the published single-RC installation rejection and accepts the ad
   expect(Object.keys(rejected?.requirements ?? {}).sort()).toEqual([...exactPeers].sort())
   expect(rejected?.exempted).toBe(false)
   for (const runtime of ['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']) {
-    expect(evaluatePluginCompatibility(manifest, {}, runtime)).toBeUndefined()
+    expect(evaluatePluginCompatibility(manifest, {}, runtime)?.exempted).toBe(false)
   }
 })
 
