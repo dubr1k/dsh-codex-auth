@@ -17,7 +17,7 @@ it('persists per-profile exclusions, updates the live catalog without remounting
   expect(all.some(model => model.id === 'gpt-6-luna')).toBe(true)
   const otherBefore = readFileSync(second.profile.patchPath, 'utf8')
   expect(ctx.settings.describe().find(row => row.ns === 'llm-codex-auth')?.value).toEqual({
-    longContextEnabled: false, fastModeEnabled: false, excludedModelIds: [],
+    contextWindows: {}, longContextEnabled: false, fastModeEnabled: false, excludedModelIds: [],
   })
   const changed = vi.fn()
   ctx.on('llm/adapters-updated', changed)
@@ -66,4 +66,21 @@ it('persists Fast mode per profile without remounting the adapter or changing th
   expect(restored.settings.describe().find(row => row.ns === 'llm-codex-auth')?.value).toMatchObject({ fastModeEnabled: true })
   await restored.settings.update('llm-codex-auth', { fastModeEnabled: false })
   expect(readFileSync(first.profile.patchPath, 'utf8')).toContain('fastModeEnabled: false')
+}, 15_000)
+
+it('resolves independent budgets live, after restart and after reset', async () => {
+  const profile = profileFixture('windows')
+  const ctx = await profile.start()
+  const resolve = async (id: string) => (await ctx.llm.resolveModelInfo('openai-codex', id)).context?.contextWindow
+  expect(await resolve('gpt-6.3-astra')).toBe(272_000)
+  const contextWindows = { 'gpt-6.3-astra': 512_000, 'gpt-6.2-sol': 272_000, 'gpt-6-luna': 500_000 }
+  await ctx.settings.update('llm-codex-auth', { contextWindows, longContextEnabled: true })
+  expect(await resolve('gpt-6.3-astra')).toBe(512_000)
+  expect(await resolve('gpt-6.2-sol')).toBe(272_000)
+  expect(await resolve('gpt-6-luna')).toBe(872_000)
+  await ctx.fiber.dispose()
+  const next = await profile.start()
+  expect((await next.llm.resolveModelInfo('openai-codex', 'gpt-6.3-astra')).context?.contextWindow).toBe(512_000)
+  await next.settings.mutate('llm-codex-auth', [{ op: 'set', path: ['contextWindows'], value: {} }])
+  expect((await next.llm.resolveModelInfo('openai-codex', 'gpt-6.3-astra')).context?.contextWindow).toBe(272_000)
 }, 15_000)

@@ -429,3 +429,16 @@ describe('client plugin registration', () => {
     expect(listResult.container.firstElementChild).toBeNull()
   })
 })
+
+it('offers only the matching model budgets and retains other choices', async () => {
+  const llm = fakeScope({ ...LLM, excludedModelIds: ['gpt-6-luna'], contextWindows: { 'gpt-6.2-sol': 872000 } })
+  render(<CodexCapabilitySettings rpc={rpc(authStatus({}))} t={t} subscribe={subscribe}
+    llmScope={llm.scope} searchScope={fakeScope(SEARCH).scope} imageScope={fakeScope(IMAGE).scope} />)
+  const astra = screen.getByRole('group', { name: 'GPT-6.3 Astra' })
+  expect(astra.textContent).toContain('272K512K872K')
+  expect(screen.getByRole('group', { name: 'GPT-6.2 Sol' }).textContent).toContain('272K500K872K')
+  expect(screen.queryByRole('group', { name: 'GPT-6 Luna' })).toBeNull()
+  fireEvent.click(astra.querySelectorAll('button')[1]!)
+  await waitFor(() => expect(astra.querySelector('[aria-pressed=true]')?.textContent).toBe('512K'))
+  expect(llm.set).toHaveBeenCalledWith('contextWindows', { 'gpt-6.2-sol': 872000, 'gpt-6.3-astra': 512000 })
+})

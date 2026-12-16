@@ -86,7 +86,7 @@ function bench(isLoopback = true) {
 
 describe('dsh-codex-auth client apply', () => {
   it('declares every stock service it consumes', () => {
-    expect(inject).toEqual(['slots', 'locale', 'connection', 'remote', 'configForms', 'sessions', 'uiConversation', 'conversation'])
+    expect(inject).toEqual(['slots', 'locale', 'connection', 'remote', 'configForms', 'sessions', 'uiConversation', 'conversation', 'modelDirectories'])
   })
 
   it('registers settings, composer actions, image views and their conversation event', async () => {
@@ -94,7 +94,7 @@ describe('dsh-codex-auth client apply', () => {
     expect(b.bindScope).toHaveBeenCalledWith('llm-codex-auth')
     expect(b.bindScope).toHaveBeenCalledWith('codex-search')
     expect(b.bindScope).toHaveBeenCalledWith('codex-image')
-    expect(b.slots).toHaveLength(8)
+    expect(b.slots).toHaveLength(10)
     expect(b.slots.map(record => record.options)).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: 'settings.section', id: 'codex-auth', order: 20 }),
       expect.objectContaining({ name: 'conversation.composer.dock', id: 'codex-usage', order: 2 }),
@@ -103,7 +103,7 @@ describe('dsh-codex-auth client apply', () => {
       expect.objectContaining({ name: 'tool.call.toolview', key: 'list_images' }),
     ]))
     expect(b.slots.filter(record => String(record.options.name).includes('conversation')).map(record => record.options.name))
-      .toEqual(['conversation.composer.dock', 'conversation.hero.options', 'conversation.composer.dock', 'conversation.hero.options', 'conversation.chat.turnTail'])
+      .toEqual(['conversation.input.model.options', 'conversation.input.model.pane', 'conversation.composer.dock', 'conversation.hero.options', 'conversation.composer.dock', 'conversation.hero.options', 'conversation.chat.turnTail'])
     expect(b.eventDefinitions).toHaveLength(1)
 
     const hero = b.slots.find(record => record.options.name === 'conversation.hero.options')!

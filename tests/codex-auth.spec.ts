@@ -280,10 +280,10 @@ describe('Auth / LLM row configuration', () => {
 
   it('keeps the independent live LLM context policy default-off', () => {
     const parse = CodexLlmSettingsConfig as unknown as (input: Record<string, unknown>) => { longContextEnabled: boolean }
-    expect(parse({})).toEqual({ longContextEnabled: false, fastModeEnabled: false, excludedModelIds: [] })
-    expect(parse({ longContextEnabled: true })).toEqual({ longContextEnabled: true, fastModeEnabled: false, excludedModelIds: [] })
+    expect(parse({})).toEqual({ longContextEnabled: false, contextWindows: {}, fastModeEnabled: false, excludedModelIds: [] })
+    expect(parse({ longContextEnabled: true })).toEqual({ longContextEnabled: true, contextWindows: {}, fastModeEnabled: false, excludedModelIds: [] })
     expect(parse({ excludedModelIds: ['gpt-5.3-codex-spark'] })).toEqual({
-      longContextEnabled: false, fastModeEnabled: false, excludedModelIds: ['gpt-5.3-codex-spark'],
+      longContextEnabled: false, contextWindows: {}, fastModeEnabled: false, excludedModelIds: ['gpt-5.3-codex-spark'],
     })
     expect(() => parse({ excludedModelIds: 'gpt-5.4' })).toThrow()
   })

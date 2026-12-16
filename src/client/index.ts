@@ -24,8 +24,9 @@ import type {
   CodexCapabilitySettingsProps, ImageSettingsView, LlmSettingsView, SearchSettingsView,
 } from './CodexCapabilitySettings.tsx'
 import { CodexImageToolView } from './CodexImageToolView.tsx'
-import { en, zh, type CodexAuthKey } from './locales.ts'
+import { en, ru, zh, type CodexAuthKey } from './locales.ts'
 import { SessionImageUrls } from './SessionImageUrls.ts'
+import { ContextMenu, ContextPane } from './ContextRows.tsx'
 import { CodexUsageFooter } from './CodexUsageFooter.tsx'
 
 export { CodexCapabilitySettings } from './CodexCapabilitySettings.tsx'
@@ -48,11 +49,11 @@ const SEARCH_NAMESPACE = 'codex-search'
 const IMAGE_NAMESPACE = 'codex-image'
 
 /** Required browser services, including session-authorized attachment reads. */
-export const inject = ['slots', 'locale', 'connection', 'remote', 'configForms', 'sessions', 'uiConversation', 'conversation']
+export const inject = ['slots', 'locale', 'connection', 'remote', 'configForms', 'sessions', 'uiConversation', 'conversation', 'modelDirectories']
 
 /** Register the four-card settings section and keyed image result renderers. */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'codex-capabilities: copy dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en, ru }), 'codex-capabilities: copy dictionaries')
   const connection = ctx.get('connection') as unknown as ConnectionHandle
   const listeners = new Set<() => void>()
   const subscribe = (listener: () => void): (() => void) => {
@@ -82,6 +83,14 @@ export function apply(ctx: ClientContext): void {
     const t = ctx.locale.bind(NS) as CodexCapabilitySettingsProps['t']
     const llmScope = ctx.configForms.get<LlmSettingsView>(LLM_NAMESPACE)
     const searchScope = ctx.configForms.get<SearchSettingsView>(SEARCH_NAMESPACE)
+    ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({
+      name: 'conversation.input.model.options', id: 'codex-context', locale: NS,
+      inject: (id: SessionId) => ({ scope: llmScope, directory: ctx.modelDirectories.directoryFor(id) }),
+    }, ContextMenu))
+    ctx.slots.inject('conversation.input.model.pane', () => ctx.slots.register({
+      name: 'conversation.input.model.pane', key: 'codex-context', locale: NS,
+      inject: (id: SessionId) => ({ scope: llmScope, directory: ctx.modelDirectories.directoryFor(id) }),
+    }, ContextPane))
     const subscribePolicy = (listener: () => void) => {
       const reset = subscribe(listener)
       const settings = llmScope.subscribe(listener)

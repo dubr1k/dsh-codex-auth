@@ -7,7 +7,9 @@
 
 English | [中文](README.zh.md)
 
-Release candidate: **v0.3.4-rc.14**.
+Release candidate: **v0.3.4-rc.15**.
+
+Open the composer model menu → **Codex context** or use **GPT Auth** settings. Select a model name in the menu to switch models. The size buttons save a separate local compaction budget for each model in the current profile. Reset choices restores the profile defaults.
 
 A self-contained [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 **Codex Capability Bundle**. It reuses the ChatGPT login maintained by the
@@ -161,16 +163,7 @@ the quota footer disabled.
 
 ### Codex models and long context
 
-The pinned pi-ai `1.3.0` catalog includes GPT-6 Astra. The plugin fills missing
-GPT-6 Sol (`gpt-6-sol`), Luna (`gpt-6-luna`), and GPT-6.1 Sol (`gpt-6.1-sol`)
-entries from matching GPT-5.6 templates and preserves installed descriptors.
-Fallback descriptors use a 272,000-token context window. The default-off
-**Long Context** switch reports an opt-in budget: **872,000 tokens for
-all supported GPT-5.6/6/6.1 models**.
-The budget follows Codex OAuth metadata, not the public API context limit.
-DSH uses this for token pressure and compaction; it does not negotiate backend
-capacity or establish account entitlement. Enabling it cannot restore history
-already compacted, and long requests may consume account quota faster.
+The Pi 1.10.0 catalog uses 500K for GPT-6.2 Sol, GPT-6.1 Sol and GPT-6.1 Terra. These models offer 272K, 500K and 872K. Other listed GPT-5.6 and GPT-6 models offer 272K, 512K and 872K. The 512K option is a local intermediate budget. The backend determines actual capacity. Larger requests may consume more quota and cannot restore compacted history.
 
 Fallback GPT-6/6.1 models offer `low`, `medium`, `high`, `xhigh`, and `max`;
 DSH `minimal` maps to `low`. `Off` is unavailable because omitting reasoning
@@ -558,6 +551,7 @@ Login State coordinator available to Search/Image without owning an LLM route:
 | `codexCommand` | `codex` | CLI command used for login and version probing |
 | `displayName` | `OpenAI Codex (chatgpt)` | Provider label in model selectors |
 | `fastModeEnabled` | `false` | Live per-profile Fast (priority) processing request for Codex LLM calls; higher subscription usage and backend-dependent availability |
+| `contextWindows` | `{}` | Per-model token budgets keyed by exact Codex ID, overriding the legacy switch |
 | `longContextEnabled` | `false` | Live model-specific GPT-6/6.1 / GPT-5.6 long-context policy, editable through the `llm-codex-auth` Config Form |
 | `excludedModelIds` | `[]` | Per-profile exact model IDs hidden after catalog completion and context policy; editable through GPT Auth Settings |
 | `transport` | `sse` | Streaming transport: `sse`, `websocket`, or `auto` (WebSocket first with SSE fallback). SSE is the default: the WebSocket upgrade is unreliable through common HTTP proxies, and every new conversation pays the connect timeout before `auto` falls back |

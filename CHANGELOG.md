@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.4-rc.15]
+
+- Choose profile-specific context budgets for each Codex model from the model menu or GPT Auth settings.
+
 ## [0.3.4-rc.14]
 
 - Support DSH 0.3.0-rc.3, its separate session store and Pi 1.10.0.

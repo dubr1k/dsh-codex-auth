@@ -7,7 +7,9 @@
 
 [English](README.md) | 中文
 
-候选版本：**v0.3.4-rc.14**。
+候选版本：**v0.3.4-rc.15**。
+
+在模型菜单中打开 **Codex 上下文**，或进入 **GPT Auth** 设置。在菜单中点击名称切换模型。大小按钮单独保存当前配置中每个模型的本地压缩预算。重置选择可恢复配置默认值。
 
 这是一个自包含的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 **Codex 能力包**。它复用官方 **Codex CLI** 维护的 ChatGPT 登录态

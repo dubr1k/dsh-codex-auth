@@ -1,5 +1,6 @@
 /** Live Codex catalog overlay and context-capacity policy owned by the LLM route. */
 import type { Api, Model } from '@earendil-works/pi-ai'
+import { contextOverride } from './context-options.ts'
 import z from '@deepseek-ai/schemastery'
 
 /** Durable settings namespace for Codex LLM route preferences. */
@@ -118,6 +119,7 @@ export function codexLongContextWindow(modelId: string): number | undefined {
 
 /** Independently live settings that affect the openai-codex model catalog. */
 export interface CodexLlmSettings {
+  contextWindows?: Record<string, number>
   longContextEnabled: boolean
   /** Request Fast (priority) processing; availability remains backend-owned. */
   fastModeEnabled?: boolean
@@ -126,6 +128,7 @@ export interface CodexLlmSettings {
 }
 
 export const CodexLlmSettingsConfig: z<CodexLlmSettings> = z.object({
+  contextWindows: z.dict(z.natural()).default({}),
   longContextEnabled: z.boolean().default(false),
   fastModeEnabled: z.boolean().default(false),
   excludedModelIds: z.array(z.string()).default([]),
@@ -143,8 +146,8 @@ export function applyCodexContextPolicy(
   settings: CodexLlmSettings,
 ): readonly Model<Api>[] {
   const completeCatalog = ensureCodexCatalogModels(models)
-  const catalog = !settings.longContextEnabled ? completeCatalog : completeCatalog.map(model => {
-    const contextWindow = codexLongContextWindow(model.id)
+  const catalog = !settings.longContextEnabled && !Object.keys(settings.contextWindows ?? {}).length ? completeCatalog : completeCatalog.map(model => {
+    const contextWindow = contextOverride(model.id, settings)
     return contextWindow === undefined ? model : { ...model, contextWindow }
   })
   if (!settings.excludedModelIds?.length) return catalog

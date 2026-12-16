@@ -63,6 +63,8 @@ export interface Config {
   codexCommand: string
   /** Selector label for the provider route. */
   displayName: string
+  /** Explicit per-model budgets override the legacy switch. */
+  contextWindows?: LiveValue<Record<string, number>>
   /** Opt into model-specific long-context budgets for supported GPT-5.6 and GPT-6/6.1 models. */
   longContextEnabled: LiveValue<boolean>
   /** Opt into Fast processing for Codex LLM requests, with higher subscription usage. */
@@ -84,6 +86,7 @@ export const Config: z<Config> = z.object({
   refreshLeadMs: z.number().min(0).default(DEFAULT_REFRESH_LEAD_MS),
   codexCommand: z.string().default('codex'),
   displayName: z.string().default('OpenAI Codex (chatgpt)'),
+  contextWindows: z.dict(z.natural()).default({}).volatile(),
   longContextEnabled: z.boolean().default(false).volatile(),
   fastModeEnabled: z.boolean().default(false).volatile(),
   excludedModelIds: z.array(z.string()).default([]).volatile(),
@@ -111,6 +114,7 @@ export function apply(ctx: Context, config: Config): void {
     commandCtx.commands.register(createCodexAuthCommand(service, () => commandAccountMode(commandCtx.get('webServer'))))
   })
   const currentSettings = (): CodexLlmSettings => ({
+    contextWindows: liveValue(config.contextWindows ?? {}),
     longContextEnabled: liveValue(config.longContextEnabled),
     fastModeEnabled: liveValue(config.fastModeEnabled ?? false),
     excludedModelIds: liveValue(config.excludedModelIds ?? []),

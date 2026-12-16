@@ -29,10 +29,9 @@ capacity must not be inferred from a public API model's total-context number.
 
 Missing GPT-6 descriptors use the matching GPT-5.6 transport template. The
 plugin changes explicit model fields only and keeps every existing provider
-descriptor. The long-context opt-in changes only contextWindow to 872K for every
-supported GPT-5.6 and GPT-6 family model, matching the current Codex OAuth catalog maximum. Turning the
-setting off returns the original provider capacity; source objects are never
-mutated. The setting is a local compaction budget, not a backend entitlement.
+descriptor. The profile's `contextWindows` maps exact model IDs to local compaction budgets. Pi 1.10.0 reports 500K for GPT-6.1 Sol, GPT-6.1 Terra and GPT-6.2 Sol, so their presets are 272K, 500K and 872K. The other eight entries use 272K, 512K and 872K. The intermediate 512K is a local choice within the Codex maximum. Unsupported values leave the inherited policy in effect.
+
+With no explicit choice, the legacy long-context switch still sets 872K for its original models. GPT-6.3 Astra and GPT-6.1 Terra retain their catalog values until individually configured. Reset clears the profile overrides. Changes affect subsequent model resolution and cannot restore compacted history or increase account entitlement.
 
 The optional per-profile `excludedModelIds` string array defaults to empty.
 Exact, case-sensitive ID filtering runs last, after descriptor completion and

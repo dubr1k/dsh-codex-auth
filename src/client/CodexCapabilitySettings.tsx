@@ -1,5 +1,6 @@
+import { useScope } from './useScope.ts'
 /** Unified four-card settings surface for the Codex Capability Bundle. */
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import {
@@ -8,9 +9,11 @@ import {
 import type { CodexAuthRpcClient, CodexAuthStatusView, CodexUsageView } from '../rpc-contract.ts'
 import type { CodexAuthKey } from './locales.ts'
 import type { ImageQuality, ImageSize } from '../image-options.ts'
+import { ContextRows } from './ContextRows.tsx'
 import classes from './CodexCapabilitySettings.module.css'
 
 export interface LlmSettingsView {
+  contextWindows?: Record<string, number>
   longContextEnabled: boolean
   fastModeEnabled?: boolean
   excludedModelIds?: string[]
@@ -206,6 +209,7 @@ export function CodexCapabilitySettings({
             </div>
             <div className={classes.contextDetails}>
               <p>{t('contextBehavior')}</p>
+              <ContextRows scope={llmScope} t={t} />
               <p className={classes.contextWarning}>{t('contextWarning')}</p>
             </div>
             {llm.value === undefined ? null : (
@@ -639,12 +643,6 @@ function Control({ label, children }: { label: string; children: ReactNode }): R
       <div className={classes.formField}>{children}</div>
     </div>
   )
-}
-
-function useScope<T>(scope: ConfigForm<T>): ConfigFormSnapshot<T> {
-  const subscribe = useCallback((listener: () => void) => scope.subscribe(listener), [scope])
-  const getSnapshot = useCallback(() => scope.getSnapshot(), [scope])
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
 function writer<T>(
